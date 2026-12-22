@@ -81,6 +81,8 @@ font-size = 10
 # Monokai Pro Spectrum
 # background = #222222
 
+command = fish -c "exec zellij"
+
 foreground = #F8F8F2
 cursor-color = #ffffff
 cursor-text = #c6d0f5
