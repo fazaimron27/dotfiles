@@ -1,3 +1,3 @@
-function bye --wraps='sudo dnf remove' --description 'alias bye=sudo dnf remove'
-  sudo dnf remove $argv
+function bye --wraps='sudo shutdown now' --description 'alias bye=sudo shutdown now'
+    sudo shutdown now
 end
