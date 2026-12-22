@@ -7,7 +7,7 @@
 -- FluenTUI is a full-screen TUI that needs a real TTY, and it binds Esc, Tab and Ctrl+T
 -- while capturing the mouse. A zellij pane keeps all of that clear of Neovim's own keymaps.
 
-local PROJECT_DIR = vim.env.FLUENTUI_DIR or vim.fn.expand("~/Documents/sites/dojo/FluenTUI")
+local PROJECT_DIR = vim.env.FLUENTUI_DIR or vim.fn.expand("~/Documents/Sites/Dojo/FluenTUI")
 
 local function fail(msg)
   vim.notify("FluenTUI: " .. msg, vim.log.levels.ERROR)
