@@ -1,0 +1,2 @@
+# Local fish secrets (API keys / tokens) — never commit
+fish/.config/fish/conf.d/secrets.fish
