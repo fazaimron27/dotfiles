@@ -1,0 +1,397 @@
+# ============================================================
+# Fish basics
+# ============================================================
+
+set -g fish_greeting
+
+# ============================================================
+# PATH helpers
+#
+# These manipulate PATH for the current shell only.
+# They also remove duplicates before adding a directory.
+# ============================================================
+
+function __path_prepend
+    for dir in $argv
+        if test -d "$dir"
+            set -gx PATH (string match -v -- "$dir" $PATH)
+            set -gx PATH "$dir" $PATH
+        end
+    end
+end
+
+function __path_append
+    for dir in $argv
+        if test -d "$dir"
+            set -gx PATH (string match -v -- "$dir" $PATH)
+            set -gx PATH $PATH "$dir"
+        end
+    end
+end
+
+# ============================================================
+# Homebrew environment
+#
+# Load Homebrew variables first. Its bin directories will be
+# moved behind Fedora's system paths later.
+# ============================================================
+
+if test -x /home/linuxbrew/.linuxbrew/bin/brew
+    /home/linuxbrew/.linuxbrew/bin/brew shellenv fish | source
+end
+
+# ============================================================
+# Go (GOBIN)
+#
+# Fixed install location for `go install`, independent of
+# whichever Go version gvm currently has active.
+# ============================================================
+
+set -gx GOBIN "$HOME/.local/bin"
+
+# ============================================================
+# General user binaries
+# ============================================================
+
+__path_prepend "$HOME/.config/composer/vendor/bin"
+__path_prepend "$HOME/bin"
+__path_prepend "$HOME/.local/bin"
+
+# ============================================================
+# Zerobrew (zb)
+#
+# Experimental fast Homebrew-compatible installer. Binaries
+# installed via `zb install` are symlinked here. Placed at
+# the same general priority tier as ~/.local/bin — later
+# prepends below (pnpm, bun, asdf, deno) still take
+# precedence over it if names collide.
+# ============================================================
+
+__path_prepend "$HOME/.local/share/zerobrew/prefix/bin"
+
+# ============================================================
+# pnpm
+#
+# The pnpm executable is directly inside PNPM_HOME,
+# not inside PNPM_HOME/bin.
+# ============================================================
+
+set -gx PNPM_HOME "$HOME/.local/share/pnpm"
+__path_prepend "$PNPM_HOME/bin"
+
+# ============================================================
+# Bun
+# ============================================================
+
+set -gx BUN_INSTALL "$HOME/.bun"
+__path_prepend "$BUN_INSTALL/bin"
+
+# ============================================================
+# Nix user profile
+# ============================================================
+
+if test -d "$HOME/.nix-profile/bin"
+    __path_prepend "$HOME/.nix-profile/bin"
+end
+
+# ============================================================
+# Devbox global environment
+# ============================================================
+
+if not set -q devbox_no_prompt
+    set -U devbox_no_prompt true
+end
+
+if command -q devbox
+    devbox global shellenv --init-hook | source
+end
+
+# ============================================================
+# asdf
+#
+# Keep asdf available for runtimes managed through asdf.
+# Deno official and fnm are initialized afterward so they win.
+# ============================================================
+
+set -l asdf_data_dir "$HOME/.asdf"
+
+if set -q ASDF_DATA_DIR
+    set asdf_data_dir "$ASDF_DATA_DIR"
+end
+
+__path_prepend "$asdf_data_dir/shims"
+
+# ============================================================
+# Official Deno
+#
+# This takes priority over Homebrew Deno.
+# ============================================================
+
+set -gx DENO_INSTALL "$HOME/.deno"
+__path_prepend "$DENO_INSTALL/bin"
+
+# ============================================================
+# fnm
+#
+# Remove stale fnm multishell entries before creating the
+# current one. This prevents duplicates after `exec fish`
+# or repeatedly sourcing config.fish.
+# ============================================================
+
+set -l path_without_old_fnm
+
+for path_entry in $PATH
+    if not string match -q -r /fnm_multishel/ -- "$path_entry"
+        if not contains -- "$path_entry" $path_without_old_fnm
+            set -a path_without_old_fnm "$path_entry"
+        end
+    end
+end
+
+set -gx PATH $path_without_old_fnm
+set -e FNM_MULTISHELL_PATH
+
+if command -q fnm
+    fnm env --use-on-cd --shell fish | source
+end
+
+# ============================================================
+# Homebrew priority
+#
+# Homebrew remains available, but its shared bin directories
+# become fallbacks behind Fedora's system commands.
+# ============================================================
+
+if set -q HOMEBREW_PREFIX
+    __path_append "$HOMEBREW_PREFIX/bin"
+    __path_append "$HOMEBREW_PREFIX/sbin"
+
+    # Explicitly prefer the Homebrew yt-dlp formula.
+    # This does not promote clear, curl, node, Python, etc.
+    __path_prepend "$HOMEBREW_PREFIX/opt/yt-dlp/bin"
+end
+
+# Remove temporary configuration helpers and variables.
+functions -e __path_prepend __path_append
+
+set -e asdf_data_dir
+set -e path_without_old_fnm
+set -e path_entry
+
+# ============================================================
+# Interactive shell configuration
+# ============================================================
+
+if status is-interactive
+
+    # --------------------------------------------------------
+    # Aliases
+    # --------------------------------------------------------
+
+    alias pn=pnpm
+
+    alias upref="sudo dnf upgrade --refresh"
+    alias sysup="sudo dnf upgrade --refresh"
+
+    alias dmov="sudo dnf autoremove"
+    alias cleanup="sudo dnf autoremove"
+
+    alias dcpkg="sudo dnf clean packages"
+    alias cleanpkg="sudo dnf clean packages"
+
+    alias sn="sudo shutdown now"
+    alias adios="sudo shutdown now"
+
+    alias rn="sudo reboot now"
+    alias reiniciar="sudo reboot now"
+
+    alias ff=fastfetch
+    alias sysinfo=fastfetch
+
+    alias cat=bat
+    alias please=sudo
+
+    alias dotf="cd ~/.dotfiles"
+
+    alias astronvim="NVIM_APPNAME=astronvim nvim"
+    alias nvchad="NVIM_APPNAME=nvchad nvim"
+
+    alias speedy="$HOME/.cli/speedtest"
+
+    # --------------------------------------------------------
+    # Abbreviations
+    # --------------------------------------------------------
+
+    abbr -a docs "$HOME/Documents"
+    abbr -a pics "$HOME/Pictures"
+    abbr -a vids "$HOME/Videos"
+    abbr -a down "$HOME/Downloads"
+
+    abbr -a gsts "git status"
+    abbr -a gf "git fetch"
+    abbr -a gpl "git pull"
+    abbr -a gcm "git commit"
+    abbr -a gco "git checkout"
+    abbr -a gbr "git branch"
+    abbr -a gcl "git clone"
+
+    abbr -a web-start "sudo ~/.script/start_web_stack.sh"
+    abbr -a web-stop "sudo ~/.script/stop_web_stack.sh"
+    abbr -a web-restart "sudo ~/.script/restart_web_stack.sh"
+
+    # --------------------------------------------------------
+    # zoxide
+    #
+    # Officially replaces cd without aliasing cd=z.
+    # It also provides cdi for interactive selection.
+    # --------------------------------------------------------
+
+    if command -q zoxide
+        zoxide init fish --cmd cd | source
+    end
+
+    # --------------------------------------------------------
+    # Atuin
+    # --------------------------------------------------------
+
+    if command -q atuin
+        set -gx ATUIN_NOBIND true
+        atuin init fish | source
+
+        # Ctrl-F in default and insert modes
+        bind \cf _atuin_search
+        bind -M insert \cf _atuin_search
+    end
+
+    # --------------------------------------------------------
+    # Utility functions
+    # --------------------------------------------------------
+
+    function peek
+        fzf --preview \
+            "bat --color=always --style=numbers --line-range=:500 {}"
+    end
+
+    function bgrep
+        rg --color=always --line-number $argv |
+            bat --color=always --style=grid
+    end
+
+    function ffind
+        fd --hidden --follow --exclude .git |
+            fzf --preview \
+                "bat --color=always --style=numbers --line-range=:500 {}"
+    end
+
+    function y
+        set -l tmp (mktemp -t "yazi-cwd.XXXXXX")
+
+        yazi $argv --cwd-file="$tmp"
+
+        if set -l cwd (command cat -- "$tmp")
+            if test -n "$cwd"; and test "$cwd" != "$PWD"
+                builtin cd -- "$cwd"
+            end
+        end
+
+        rm -f -- "$tmp"
+    end
+
+    # --------------------------------------------------------
+    # bmark
+    # --------------------------------------------------------
+
+    function bmark --description "Run bmark from anywhere"
+        set -l bmark_dir "$HOME/Documents/sites/dojo/bmark"
+
+        if not test -d "$bmark_dir"
+            echo "Directory not found: $bmark_dir"
+            return 1
+        end
+
+        pushd "$bmark_dir" >/dev/null
+        or return 1
+
+        if test (count $argv) -eq 0
+            command mix bmark help
+        else
+            command mix bmark $argv
+        end
+
+        set -l exit_status $status
+
+        popd >/dev/null
+        return $exit_status
+    end
+
+    alias bm=bmark
+
+    # --------------------------------------------------------
+    # playmark
+    # --------------------------------------------------------
+
+    function playmark --description "Run playmark from anywhere"
+        set -l playmark_dir "$HOME/Documents/sites/dojo/playmark"
+
+        if not test -d "$playmark_dir"
+            echo "Directory not found: $playmark_dir"
+            return 1
+        end
+
+        pushd "$playmark_dir" >/dev/null
+        or return 1
+
+        command mix playmark $argv
+        set -l exit_status $status
+
+        popd >/dev/null
+        return $exit_status
+    end
+
+    alias pm=playmark
+
+    # --------------------------------------------------------
+    # FluenTUI
+    # --------------------------------------------------------
+
+    function fluentui --description "Run FluenTUI from anywhere"
+        set -l fluentui_dir "$HOME/Documents/sites/dojo/FluenTUI"
+
+        if not test -d "$fluentui_dir"
+            echo "Directory not found: $fluentui_dir"
+            return 1
+        end
+
+        pushd "$fluentui_dir" >/dev/null
+        or return 1
+
+        command mix fluentui $argv
+        set -l exit_status $status
+
+        popd >/dev/null
+        return $exit_status
+    end
+
+    # --------------------------------------------------------
+    # Prompt
+    # --------------------------------------------------------
+
+    if command -q starship
+        starship init fish | source
+    end
+
+end
+
+# ============================================================
+# Optional configuration
+# ============================================================
+
+# set -gx GPG_TTY (tty)
+
+# set -gx NIX_CONFIG \
+#     "experimental-features = nix-command flakes ca-derivations"
+
+# if set -q ZELLIJ
+# else
+#     zellij
+# end
