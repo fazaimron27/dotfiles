@@ -1,0 +1,42 @@
+{
+  "mcpServers": {
+    "browser-tools": {
+      "args": ["-y", "@agentdeskai/browser-tools-mcp@1.2.0"],
+      "command": "npx"
+    },
+    "context7": {
+      "headers": {
+        "CONTEXT7_API_KEY": "${CONTEXT7_API_KEY}"
+      },
+      "url": "https://mcp.context7.com/mcp"
+    },
+    "fetch": {
+      "args": ["--with", "mcp<2", "mcp-server-fetch"],
+      "command": "uvx"
+    },
+    "filesystem": {
+      "args": ["-y", "@modelcontextprotocol/server-filesystem", "/home/faza"],
+      "command": "npx"
+    },
+    "markdownify": {
+      "args": ["/home/faza/Documents/sites/gear/markdownify-mcp/dist/index.js"],
+      "command": "node",
+      "disabled": true,
+      "env": {
+        "UV_PATH": "/home/linuxbrew/.linuxbrew/bin/uv"
+      }
+    },
+    "memory": {
+      "args": ["-y", "@modelcontextprotocol/server-memory"],
+      "command": "npx"
+    },
+    "sequential-thinking": {
+      "args": ["-y", "@modelcontextprotocol/server-sequential-thinking"],
+      "command": "npx"
+    },
+    "time": {
+      "args": ["--with", "mcp<2", "mcp-server-time"],
+      "command": "uvx"
+    }
+  }
+}
